@@ -1,27 +1,29 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
-    name: "Gophy",
+    name: "Xena",
     platforms: [
         .macOS("14.4")
     ],
     products: [
         .executable(
-            name: "Gophy",
-            targets: ["Gophy"]
+            name: "Xena",
+            targets: ["Xena"]
         )
     ],
     dependencies: [
-        // Local copy with Swift 6 fix (removed `consuming` keyword in LoRAContainer.swift)
-        .package(path: "vendor/mlx-swift-lm"),
-        .package(path: "vendor/mlx-audio-swift"),
-        .package(url: "https://github.com/argmaxinc/WhisperKit", from: "0.9.0"),
-        .package(url: "https://github.com/groue/GRDB.swift", from: "7.0.0"),
-        .package(url: "https://github.com/google/GTMAppAuth", from: "5.0.0"),
-        .package(url: "https://github.com/openid/AppAuth-iOS.git", from: "2.0.0"),
-        .package(url: "https://github.com/MacPaw/OpenAI", from: "0.4.0"),
-        .package(url: "https://github.com/jamesrochabrun/SwiftAnthropic", from: "1.0.0")
+        // Qwen4-MoE support (mlx-swift-lm #870), pending a tagged release.
+        .package(url: "https://github.com/ml-explore/mlx-swift-lm", revision: "e8f14d65ad046ad0bc883cb19d7ab465caab5864"),
+        .package(url: "https://github.com/huggingface/swift-transformers.git", from: "1.4.0"),
+        .package(url: "https://github.com/huggingface/swift-huggingface.git", from: "1.0.2"),
+        .package(url: "https://github.com/Neywa-Labs/mlx-audio-swift.git", revision: "ea001a1087a813abd1d73d7267fb9f807bddb319"),
+        .package(url: "https://github.com/argmaxinc/WhisperKit", from: "1.1.1"),
+        .package(url: "https://github.com/groue/GRDB.swift", from: "7.12.1"),
+        .package(url: "https://github.com/google/GTMAppAuth", from: "6.1.0"),
+        .package(url: "https://github.com/openid/AppAuth-iOS.git", from: "3.1.0"),
+        .package(url: "https://github.com/MacPaw/OpenAI", from: "0.6.1"),
+        .package(url: "https://github.com/jamesrochabrun/SwiftAnthropic", from: "2.2.0")
     ],
     targets: [
         .target(
@@ -34,10 +36,13 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "Gophy",
+            name: "Xena",
             dependencies: [
                 "CSQLiteVec",
+                .product(name: "HuggingFace", package: "swift-huggingface"),
+                .product(name: "Transformers", package: "swift-transformers"),
                 .product(name: "MLXLLM", package: "mlx-swift-lm"),
+                .product(name: "MLXHuggingFace", package: "mlx-swift-lm"),
                 .product(name: "MLXVLM", package: "mlx-swift-lm"),
                 .product(name: "MLXEmbedders", package: "mlx-swift-lm"),
                 .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
@@ -53,13 +58,14 @@ let package = Package(
                 .product(name: "MLXAudioCodecs", package: "mlx-audio-swift")
             ],
             exclude: [
-                "Gophy.entitlements",
+                "Xena.entitlements",
                 "Info.plist"
             ]
         ),
         .testTarget(
-            name: "GophyTests",
-            dependencies: ["Gophy"]
+            name: "XenaTests",
+            dependencies: ["Xena"],
+            exclude: ["Resources"]
         )
     ]
 )

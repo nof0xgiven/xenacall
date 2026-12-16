@@ -5,7 +5,7 @@ import Hub
 import Tokenizers
 import os
 
-private let factoryLogger = Logger(subsystem: "com.gophy.app", category: "ModelFactory")
+private let factoryLogger = Logger(subsystem: "ai.xena.app", category: "ModelFactory")
 
 public enum ModelFactoryError: LocalizedError {
     case unsupportedModelType(String)

@@ -7,7 +7,7 @@ import MLXLMCommon
 import Tokenizers
 import os
 
-private let vlmLogger = Logger(subsystem: "com.gophy.app", category: "VLMModelFactory")
+private let vlmLogger = Logger(subsystem: "ai.xena.app", category: "VLMModelFactory")
 
 public enum VLMError: LocalizedError, Equatable {
     case imageRequired

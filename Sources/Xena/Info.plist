@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>ai.xena.app</string>
+    <key>CFBundleName</key>
+    <string>Xena</string>
+    <key>CFBundleDisplayName</key>
+    <string>Xena</string>
+    <key>CFBundleVersion</key>
+    <string>1</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0.0</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.4</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Xena records your voice during meetings to provide real-time transcription and contextual AI suggestions.</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>CFBundleExecutable</key>
+    <string>Xena</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>Xena captures call audio to transcribe other speakers and suggest talking points.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>Xena shows upcoming meetings so you can prepare notes and group related calls.</string>
+    <key>GoogleClientID</key>
+    <string></string>
+    <key>GoogleClientSecret</key>
+    <string></string>
+</dict>
+</plist>

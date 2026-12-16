@@ -26,7 +26,7 @@ private enum VoxtralRealtimeAudioConstants {
     static let samplesPerToken = hopLength * 2 * 4
 }
 
-private let voxtralRealtimeLogger = Logger(subsystem: "com.gophy.mlx-audio", category: "VoxtralRealtime")
+private let voxtralRealtimeLogger = Logger(subsystem: "ai.xena.mlx-audio", category: "VoxtralRealtime")
 
 // MARK: - Causal Conv1d
 

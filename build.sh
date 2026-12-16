@@ -1,42 +1,47 @@
 #!/bin/bash
-set -e
+set -eo pipefail
 
 cd "$(dirname "$0")"
 
-# MLX requires xcodebuild to compile Metal shaders
-# swift build doesn't compile .metal files
-
-# Build using xcodebuild (compiles Metal shaders)
-if [ ! -f "Secrets.xcconfig" ]; then
-    echo "Warning: Secrets.xcconfig not found. Google OAuth will not work."
-    echo "Copy Secrets.xcconfig.example to Secrets.xcconfig and fill in the values."
+# Swift Build compiles MLX shaders and uses the checked-in dependency pins.
+swift build --build-system swiftbuild --force-resolved-versions
+PRODUCTS=$(swift build --build-system swiftbuild --show-bin-path)
+DESTINATION="$PRODUCTS/Xena.app"
+test -s "$PRODUCTS/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib"
+# Keep macOS permissions tied to a developer identity, not a changing binary hash.
+identity=${XENA_SIGNING_IDENTITY:-}
+if [[ -z "$identity" ]]; then
+    candidates=$(security find-identity -v -p codesigning | awk '/"Apple Development: / {print $2}')
+    if [[ -n "$candidates" && "$candidates" != *$'\n'* ]]; then
+        identity=$candidates
+    elif [[ -n "$candidates" ]]; then
+        echo "Multiple Apple Development identities. Set XENA_SIGNING_IDENTITY to the desired certificate hash." >&2
+        exit 1
+    elif [[ -d "$DESTINATION" ]] && codesign -dvv "$DESTINATION" 2>&1 | grep -q '^Authority='; then
+        echo "No Apple Development identity found. Set XENA_SIGNING_IDENTITY rather than replacing the signed build." >&2
+        exit 1
+    else
+        identity=-
+    fi
+fi
+if [[ "$identity" == - ]]; then
+    echo "Ad hoc build: macOS may ask for microphone and Keychain access again after code changes. See README for signing setup." >&2
 fi
 
-echo "Building with xcodebuild..."
-xcodebuild \
-    -scheme Gophy \
-    -configuration Debug \
-    -destination 'platform=macOS' \
-    -derivedDataPath .build/xcode \
-    build 2>&1 | grep -E "(error:|warning:|\*\* BUILD)" | tail -20
-
-echo "Build completed, creating app bundle..."
-
-# Create app bundle structure
-APP_DIR=".build/debug/Gophy.app"
-rm -rf "$APP_DIR"
-mkdir -p "$APP_DIR/Contents/MacOS"
-mkdir -p "$APP_DIR/Contents/Resources"
-mkdir -p "$APP_DIR/Contents/Frameworks"
-
-# Copy main executable
-cp .build/xcode/Build/Products/Debug/Gophy "$APP_DIR/Contents/MacOS/"
+staging=$(mktemp -d "$PRODUCTS/.xena-build.XXXXXXXX")
+trap 'rm -rf "$staging"' EXIT
+APP_DIR="$staging/Xena.app"
+RESOURCES="$APP_DIR/Contents/Resources"
+mkdir -p "$APP_DIR/Contents/MacOS" "$RESOURCES"
+cp "$PRODUCTS/Xena" "$APP_DIR/Contents/MacOS/"
+cp -R "$PRODUCTS"/*.bundle "$RESOURCES/"
+cp Resources/AppIcon.icns "$RESOURCES/"
 
 # Copy Info.plist and substitute secrets from xcconfig
-cp Sources/Gophy/Info.plist "$APP_DIR/Contents/"
+cp Sources/Xena/Info.plist "$APP_DIR/Contents/"
 if [ -f "Secrets.xcconfig" ]; then
-    _client_id=$(grep '^GOOGLE_CLIENT_ID' Secrets.xcconfig | head -1 | cut -d'=' -f2- | xargs)
-    _client_secret=$(grep '^GOOGLE_CLIENT_SECRET' Secrets.xcconfig | head -1 | cut -d'=' -f2- | xargs)
+    _client_id=$(sed -n 's/^GOOGLE_CLIENT_ID *= *//p' Secrets.xcconfig | xargs)
+    _client_secret=$(sed -n 's/^GOOGLE_CLIENT_SECRET *= *//p' Secrets.xcconfig | xargs)
     if [ -n "$_client_id" ]; then
         plutil -replace GoogleClientID -string "$_client_id" "$APP_DIR/Contents/Info.plist"
     fi
@@ -45,18 +50,8 @@ if [ -f "Secrets.xcconfig" ]; then
     fi
 fi
 
-# Copy app icon
-if [ -f Resources/AppIcon.icns ]; then
-    cp Resources/AppIcon.icns "$APP_DIR/Contents/Resources/"
-fi
-
-# Copy MLX Metal library bundle (CRITICAL for Metal shader support)
-if [ -d ".build/xcode/Build/Products/Debug/mlx-swift_Cmlx.bundle" ]; then
-    cp -R ".build/xcode/Build/Products/Debug/mlx-swift_Cmlx.bundle" "$APP_DIR/Contents/Resources/"
-    echo "Copied MLX Metal library bundle"
-fi
-
-# Sign the app
-codesign --force --deep --sign - "$APP_DIR"
-
-echo "Build complete: $APP_DIR"
+codesign --force --deep --sign "$identity" "$APP_DIR"
+codesign --verify --deep --strict "$APP_DIR"
+rm -rf "$DESTINATION"
+mv "$APP_DIR" "$DESTINATION"
+echo "Build complete: $DESTINATION"

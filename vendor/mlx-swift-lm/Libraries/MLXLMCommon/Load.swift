@@ -7,7 +7,7 @@ import MLXNN
 import Tokenizers
 import os
 
-private let loadLogger = Logger(subsystem: "com.gophy.app", category: "MLXLoad")
+private let loadLogger = Logger(subsystem: "ai.xena.app", category: "MLXLoad")
 
 /// Download the model using the `HubApi`.
 ///
